@@ -29,15 +29,15 @@ const SignUp = () => {
     try {
       const res = await networkSignUp(formData);
 
-      if (res.status === 200) {
-        const { password_hash, ...data } = res.data;
+      if (res.status === 200 && res.data.token) {
+        localStorage.setItem("jwtToken", res.data.token);
 
         showToast({
           content: <p>به خێر بێی بۆ پەیوانە</p>,
           duration: 3000,
           type: "success",
           onClose: () => {
-            login(data);
+            login({ username: formData.username, email: formData.email });
             navigate("/word");
           },
         });
@@ -116,13 +116,17 @@ const SignUp = () => {
             <PasswordInput
               label={"تێپەڕوشە "}
               placeholder={"تێپەڕوشەکەت بنووسە"}
-              register={register("password_hash", {
+              register={register("password", {
                 required: {
                   value: true,
                   message: "تێپەڕوشە پێویستە!",
                 },
+                minLength: {
+                  value: 8,
+                  message: "تێپەڕوشە نابێ کەمتر لە ٨ پیت بێ",
+                },
               })}
-              helperText={errors?.password_hash?.message}
+              helperText={errors?.password?.message}
             />
             <button
               type="submit"

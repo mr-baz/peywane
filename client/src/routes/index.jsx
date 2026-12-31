@@ -7,7 +7,6 @@ import Google from "../pages/auth/google";
 import Word from "../pages/word";
 import MainLayout from "./../layouts/mainLayout";
 //import ProtectedRouteProvider from "./ProtectedRouteProvider";
-import GoogleLoginButton from "../pages/auth/google";
 
 const routes = [
   {

@@ -11,17 +11,22 @@ export const AuthProvider = ({ children }) => {
   };
 
   const logout = () => {
+    localStorage.removeItem("jwtToken");
+    localStorage.removeItem("user");
     setUser(null);
   };
 
   const isAuthenticated = () => {
-    return user !== null;
+    return Boolean(user && localStorage.getItem("jwtToken"));
   };
 
   useEffect(() => {
     const storedUser = localStorage.getItem("user");
-    if (storedUser) {
+    if (storedUser && localStorage.getItem("jwtToken")) {
       setUser(JSON.parse(storedUser));
+    } else {
+      localStorage.removeItem("user");
+      setUser(null);
     }
   }, []);
 

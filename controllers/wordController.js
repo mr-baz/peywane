@@ -1,10 +1,17 @@
 const pool = require('../config/db');
 // const { is24HoursPassed } = require('../utils/timeUtils');
-let time_out = true
+let time_out = true;
+
+const isPositiveInt = (value) => {
+    if (typeof value === 'number') return Number.isInteger(value) && value > 0;
+    if (typeof value === 'string') return /^\d+$/.test(value) && Number(value) > 0;
+    return false;
+};
+
 exports.getWordsAndQuestions = async (req, res) => {
     const userId = req.user.userId;
     try {
-        console.log("2. Fetch words with `ck_score = -2`")
+        console.log("2. Fetch words with `ck_score = -2`");
         const word = await pool.query(`
             SELECT w.id , w.word
             FROM words w
@@ -15,23 +22,28 @@ exports.getWordsAndQuestions = async (req, res) => {
             LIMIT 1
             `, [userId]);
 
-        console.log("3. Save the word IDs in the `user_day_words` table")
-        if(time_out){
+        if (word.rows.length === 0) {
+            return res.status(404).json({ error: 'No words available' });
+        }
+
+        const wordId = word.rows[0].id;
+
+        console.log("3. Save the word IDs in the `user_day_words` table");
+        if (time_out) {
             console.log("Updating table");
             await pool.query(
                 'UPDATE user_day_words set word_id = $2 WHERE user_id= $1',
-                [userId, word.rows[0].id]
+                [userId, wordId]
             );
-        }
-        else{
+        } else {
             console.log("Inserting table");
             await pool.query(
                 'INSERT INTO user_day_words (user_id, word_id) VALUES ($1, $2)',
-                [userId, word.rows[0].id]
+                [userId, wordId]
             );
         }
 
-        console.log("4. Fetch 3 questions for each word")
+        console.log("4. Fetch 3 questions for each word");
         const questions = await pool.query(`
             SELECT
                 q.question_id AS question_id,
@@ -47,42 +59,57 @@ exports.getWordsAndQuestions = async (req, res) => {
                 q.id, q.passage
             ORDER BY
                 q.id
-        `, [userId, word.id]);
+        `, [userId, [wordId]]);
 
-        console.log("5. Return the words along with their questions")
-        console.log(word.rows[0])
+        console.log("5. Return the words along with their questions");
         res.json({ word: word.rows[0], questions: questions.rows });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
 exports.submitAnswer = async (req, res) => {
-    const { word_id, questions_answers } = req.body;
+    const { word_id, questions_answers } = req.body || {};
 
-    if(!word_id || !questions_answers){
+    if (!word_id || !questions_answers) {
         res.status(201).send('word skip!');
         return;
+    }
+
+    if (
+        !isPositiveInt(word_id) ||
+        typeof questions_answers !== 'object' ||
+        Array.isArray(questions_answers) ||
+        Object.keys(questions_answers).length === 0 ||
+        Object.keys(questions_answers).length > 50
+    ) {
+        return res.status(400).json({ error: 'Invalid input' });
+    }
+
+    for (const [question, answer] of Object.entries(questions_answers)) {
+        if (!isPositiveInt(question) || !isPositiveInt(answer)) {
+            return res.status(400).json({ error: 'Invalid input' });
+        }
     }
 
     const userId = req.user.userId;
     try {
         let insertQuery = 'INSERT INTO user_answers (user_id, word_id, lang_id, question_id, answer_id) VALUES ';
-        const values = [userId, word_id, 1];
-        let indexer = 3
+        const values = [userId, Number(word_id), 1];
+        let indexer = 3;
         Object.entries(questions_answers).forEach(([question, answer]) => {
             insertQuery += `($1, $2,$3, $${++indexer}, $${++indexer}),`;
-            values.push(question);
-            values.push(answer);
+            values.push(Number(question));
+            values.push(Number(answer));
         });
         insertQuery = insertQuery.slice(0, -1); // Remove the trailing comma
 
-        console.log(insertQuery);
-        console.log(values);
-        await pool.query(insertQuery,values);
+        await pool.query(insertQuery, values);
         res.status(201).send('Answers inserted successfully.');
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };
 
@@ -93,6 +120,7 @@ exports.checkAnswersComplete = async (req, res) => {
         const totalAnswers = parseInt(result.rows[0].count);
         res.json({ complete: totalAnswers >= 3 });
     } catch (err) {
-        res.status(500).json({ error: err.message });
+        console.error(err);
+        res.status(500).json({ error: 'Internal server error' });
     }
 };

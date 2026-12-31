@@ -14,6 +14,7 @@ const useAuth = () => {
 
   const handleLoguout = () => {
     localStorage.removeItem("jwtToken");
+    localStorage.removeItem("user");
     setIsLoggedIn(false);
     setUser(undefined);
   };

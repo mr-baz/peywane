@@ -78,16 +78,6 @@ const Login = () => {
   };
 
   const isShowLoading = pageState !== "idle" || isLoading;
-  const googleLogin = () => {
-    console.log("On Google Log click")
-    return (
-        <div>
-          <h2>Hey, Sign In</h2>
-          <GoogleAuth />
-          {/* Your other sign-in methods */}
-        </div>
-    );
-  };
   return (
     <motion.div
       initial={{ transform: "translateX(100%)" }}
@@ -112,9 +102,7 @@ const Login = () => {
           </p> */}
         </div>
         <div className="card bg-base-100 w-full max-w-sm shrink-0 shadow-2xl">
-          <button onClick={googleLogin}>
-            Sign in with Google
-          </button>
+          <GoogleAuth />
           <form onSubmit={handleSubmit(onSubmit)} className="card-body">
             <Input
                 type="email"
@@ -133,16 +121,12 @@ const Login = () => {
                 placeholder="ئیمەیلەکەت بنووسە"
             />
             <PasswordInput
-              helperText={errors?.password_hash?.message}
+              helperText={errors?.password?.message}
               label={"وشەی نهێنی"}
-              register={register("password_hash", {
+              register={register("password", {
                 required: {
                   value: true,
                   message: "تێپەڕوشە پێویستە!",
-                },
-                min: {
-                  value: 6,
-                  message: "تێپەڕوشەکە نابێ کەمتر لە ٦ پیت بێ",
                 },
               })}
               placeholder="تێپەڕوشەکەت بنووسە"
